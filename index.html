@@ -557,8 +557,8 @@ function vHh(){const v=$('v-hh');if(!has('huy')){v.innerHTML=needs('huy');return
   const pplC=[cN('Người hủy',r=>esc(r.n),r=>r.n),cN('Số shop',r=>r.sh.size,r=>r.sh.size),cN('Số dòng',r=>r.n_,r=>r.n_),cN('Tiền hủy',r=>dN(r.v),r=>r.v,{def:1,cls:()=>'dn'}),cN('% hủy từ 21h',r=>r.v?n1.format(r.late/r.v*100)+'%':'–',r=>r.v?r.late/r.v:0)];
   const dedC=[cN('Sản phẩm',r=>esc(r.n),r=>r.n),cN('Nhóm',r=>GN[r.g],r=>r.g),cN('Số shop',r=>r.sh.size,r=>r.sh.size),cN('SL clear',r=>qN(r.q)+' '+esc(r.u),r=>r.q),cN('Giá trị mất',r=>dN(r.v),r=>r.v,{def:1,cls:()=>'dn'})];
   window._HH={tot,huyT,late,nDays,nr:hr.length,clv,clkg,src:H.src,d0,d1,
-    shops:SL.filter(o=>o.huy>0||o.cl).slice(0,12).map(o=>({n:sname(o.k),huy:o.huy,cl:o.cl,late:o.late,top:[...o.p.entries()].sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0])})),
-    prods:PRv.filter(o=>o.huy>0).sort((x,y)=>y.huy-x.huy).slice(0,10).map(o=>({n:o.n,u:o.u,huy:o.huy,sl:o.sl,sh:o.sh.size})),
+    shops:SL.filter(o=>o.huy>0||o.cl).map(o=>({n:sname(o.k),huy:o.huy,cl:o.cl,late:o.late,top:[...o.p.entries()].sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0])})),
+    prods:PRv.filter(o=>o.huy>0).sort((x,y)=>y.huy-x.huy).map(o=>({n:o.n,u:o.u,huy:o.huy,sl:o.sl,sh:o.sh.size})),
     ppl:[...ppm.values()].sort((x,y)=>y.v-x.v).slice(0,8).map(o=>({n:o.n,v:o.v,late:o.late,sh:o.sh.size})),
     days:[...dy.values()].sort((x,y)=>x.d-y.d).slice(-14).map(o=>({d:o.d,v:o.lo+o.hi,hi:o.hi}))};
   const rl={all:'cả kỳ',7:'7 ngày gần nhất',1:'ngày '+fmtS(last),d:'ngày '+(H.day?fmtD(H.day):'')};
@@ -1173,13 +1173,12 @@ function huyRepDraw(c,W,Hk){
   y+=120+28;
   const sec=(t,n)=>{T(t,pad,y+24,26,800,K.head);if(n)T(n,W-pad,y+24,17,500,K.mut,'right');y+=44};
   const bars=(rows,lab,sub,val,mx)=>{rows.forEach((r,i)=>{R(pad,y,cw,62,14,K.card);const bw=(cw-300)*val(r)/mx;R(pad+54,y+40,Math.max(4,bw),8,4,K.badT);R(pad+54,y+40,Math.max(4,bw),8,4,K.bad);T(String(i+1),pad+26,y+38,22,800,K.mut,'center');T(fit(lab(r),cw-290,22,700),pad+54,y+30,22,700,K.ink);const s=sub(r);if(s)T(fit(s,cw-290,15,500),pad+54+0,y+30,15,500,K.mut,'left');T(money(val(r)),W-pad-18,y+38,24,800,K.bad,'right');y+=70})};
-  if(D.shops.length&&!G.shop){sec('Shop hủy nhiều nhất','tiền hủy');const rows=D.shops.filter(o=>o.huy>0).sort((x,y)=>y.huy-x.huy).slice(0,8);bars(rows,r=>r.n,()=>'',r=>r.huy,Math.max(1,...rows.map(r=>r.huy)));y+=8}
-  if(D.prods.length){sec('Sản phẩm hủy nhiều nhất','tiền hủy');bars(D.prods,r=>r.n,()=>'',r=>r.huy,Math.max(1,...D.prods.map(r=>r.huy)));y+=8}
+  if(D.shops.length&&!G.shop){sec('Tất cả shop hủy','tiền hủy');const rows=D.shops.filter(o=>o.huy>0).sort((x,y)=>y.huy-x.huy);bars(rows,r=>r.n,()=>'',r=>r.huy,Math.max(1,...rows.map(r=>r.huy)));y+=8}
   T('Bách hóa XANH · KV Thúy Vy · hủy hàng',W/2,y+24,16,500,K.mut,'center');y+=50;
   return y;
 }
 function huyRepOpen(){const D=window._HH;if(!D){toast('Chưa có dữ liệu hủy hàng');return}
-  Promise.resolve(document.fonts&&document.fonts.ready).then(()=>{const W=1080,S=2,m=document.createElement('canvas').getContext('2d'),H=huyRepDraw(m,W,8000),cv=document.createElement('canvas');cv.width=W*S;cv.height=Math.ceil(H*S);const c=cv.getContext('2d');c.scale(S,S);huyRepDraw(c,W,H);
+  Promise.resolve(document.fonts&&document.fonts.ready).then(()=>{const W=1080,S=window._HH.shops.length>90?1.5:2,m=document.createElement('canvas').getContext('2d'),H=huyRepDraw(m,W,8000),cv=document.createElement('canvas');cv.width=W*S;cv.height=Math.ceil(H*S);const c=cv.getContext('2d');c.scale(S,S);huyRepDraw(c,W,H);
     const url=cv.toDataURL('image/png'),nm='huy-hang-'+(G.shop?slug(sname(G.shop)):'khu-vuc')+'-den-'+fmtS(D.d1).replace('/','-')+'.png',tt='Ảnh báo cáo hủy hàng'+(G.shop?' · '+sname(G.shop):'');window._repUrl=url;window._repName=nm;
     $('dr').innerHTML=`<div class="dh"><div><h3>${tt}</h3><div class="meta">${G.shop?esc(sname(G.shop)):'Cả khu vực'} · ${fmtD(D.d0)} – ${fmtD(D.d1)}</div></div><button class="btn" data-act="close">Đóng ✕</button></div><div class="db"><img src="${url}" alt="${tt}" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="row" style="margin-top:12px"><a class="btn" href="${url}" download="${nm}" style="background:var(--acc);color:#fff;border-color:var(--acc);text-decoration:none">⬇ Tải ảnh</a><button class="btn" data-act="repShare">Gửi qua Zalo / LINE</button></div><p class="meta">Nếu bấm Tải không được thì giữ lên ảnh để lưu.</p></div>`;$('dr').classList.add('on');$('scrim').classList.add('on')})}
 
