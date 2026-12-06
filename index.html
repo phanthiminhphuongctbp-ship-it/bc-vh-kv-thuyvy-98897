@@ -556,8 +556,13 @@ function vHh(){const v=$('v-hh');if(!has('huy')){v.innerHTML=needs('huy');return
   const dC=[cN('Ngày',r=>fmtD(r.d),r=>r.d,{def:1,asc:1}),cN('Số dòng hủy',r=>dN(r.n),r=>r.n),cN('Hủy trước 21h',r=>dN(r.lo),r=>r.lo),cN('Hủy từ 21h',r=>dN(r.hi),r=>r.hi),cN('Tổng tiền hủy',r=>dN(r.lo+r.hi),r=>r.lo+r.hi,{cls:()=>'dn'}),cN('Clear rau, cá (đ)',r=>rd(r.cl,1),r=>r.cl),cN('Clear thịt (kg)',r=>rd(Math.round(r.kg*10)/10,1),r=>r.kg)];
   const pplC=[cN('Người hủy',r=>esc(r.n),r=>r.n),cN('Số shop',r=>r.sh.size,r=>r.sh.size),cN('Số dòng',r=>r.n_,r=>r.n_),cN('Tiền hủy',r=>dN(r.v),r=>r.v,{def:1,cls:()=>'dn'}),cN('% hủy từ 21h',r=>r.v?n1.format(r.late/r.v*100)+'%':'–',r=>r.v?r.late/r.v:0)];
   const dedC=[cN('Sản phẩm',r=>esc(r.n),r=>r.n),cN('Nhóm',r=>GN[r.g],r=>r.g),cN('Số shop',r=>r.sh.size,r=>r.sh.size),cN('SL clear',r=>qN(r.q)+' '+esc(r.u),r=>r.q),cN('Giá trị mất',r=>dN(r.v),r=>r.v,{def:1,cls:()=>'dn'})];
+  window._HH={tot,huyT,late,nDays,nr:hr.length,clv,clkg,src:H.src,d0,d1,
+    shops:SL.filter(o=>o.huy>0||o.cl).slice(0,12).map(o=>({n:sname(o.k),huy:o.huy,cl:o.cl,late:o.late,top:[...o.p.entries()].sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0])})),
+    prods:PRv.filter(o=>o.huy>0).sort((x,y)=>y.huy-x.huy).slice(0,10).map(o=>({n:o.n,u:o.u,huy:o.huy,sl:o.sl,sh:o.sh.size})),
+    ppl:[...ppm.values()].sort((x,y)=>y.v-x.v).slice(0,8).map(o=>({n:o.n,v:o.v,late:o.late,sh:o.sh.size})),
+    days:[...dy.values()].sort((x,y)=>x.d-y.d).slice(-14).map(o=>({d:o.d,v:o.lo+o.hi,hi:o.hi}))};
   const rl={all:'cả kỳ',7:'7 ngày gần nhất',1:'ngày '+fmtS(last),d:'ngày '+(H.day?fmtD(H.day):'')};
-  v.innerHTML=`<div class="card"><div class="row"><div><div class="meta">Nguồn</div>${segH('hh.src',H.src,[['all','Tất cả'],['huy','Hủy hàng'],['clear','Clear tồn']])}</div><div><div class="meta">Nhóm (chọn được nhiều)</div>${mgH('hh.grp',H.grp,[['thit','Thịt'],['ca','Cá, hải sản'],['rau','Rau củ']])}</div><div><div class="meta">Thời gian</div>${segH('hh.rng',H.rng==='d'?'':H.rng,[['all','Cả kỳ'],['7','7 ngày'],['1','Ngày cuối']])}<select class="sel" id="hhDay" style="margin-top:6px" aria-label="Chọn ngày"><option value=""${H.rng==='d'?'':' selected'}>Chọn ngày cụ thể…</option>${dl.slice().reverse().map(d=>`<option value="${d}"${H.rng==='d'&&H.day===d?' selected':''}>${fmtD(d)}</option>`).join('')}</select></div></div><div class="meta" style="margin-top:8px">${fmtD(d0)} – ${fmtD(d1)} (${rl[H.rng]}) · ${G.shop?esc(sname(G.shop)):'cả khu vực'} · hủy ${esc(K.d0)}–${esc(K.d1)}, clear thịt ${DS.clT?esc(DS.clT.d0)+'–'+esc(DS.clT.d1):'chưa có'}, clear rau cá ${DS.clR?esc(DS.clR.d0)+'–'+esc(DS.clR.d1):'chưa có'}</div></div>
+  v.innerHTML=`<div class="card"><div class="row"><div><div class="meta">Nguồn</div>${segH('hh.src',H.src,[['all','Tất cả'],['huy','Hủy hàng'],['clear','Clear tồn']])}</div><div><div class="meta">Nhóm (chọn được nhiều)</div>${mgH('hh.grp',H.grp,[['thit','Thịt'],['ca','Cá, hải sản'],['rau','Rau củ']])}</div><div><div class="meta">Thời gian</div>${segH('hh.rng',H.rng==='d'?'':H.rng,[['all','Cả kỳ'],['7','7 ngày'],['1','Ngày cuối']])}<select class="sel" id="hhDay" style="margin-top:6px" aria-label="Chọn ngày"><option value=""${H.rng==='d'?'':' selected'}>Chọn ngày cụ thể…</option>${dl.slice().reverse().map(d=>`<option value="${d}"${H.rng==='d'&&H.day===d?' selected':''}>${fmtD(d)}</option>`).join('')}</select></div></div><div class="meta" style="margin-top:8px">${fmtD(d0)} – ${fmtD(d1)} (${rl[H.rng]}) · ${G.shop?esc(sname(G.shop)):'cả khu vực'} · hủy ${esc(K.d0)}–${esc(K.d1)}, clear thịt ${DS.clT?esc(DS.clT.d0)+'–'+esc(DS.clT.d1):'chưa có'}, clear rau cá ${DS.clR?esc(DS.clR.d0)+'–'+esc(DS.clR.d1):'chưa có'}</div></div><div class="row" style="margin-top:10px"><button class="btn" data-act="huyRep" style="background:var(--acc);color:#fff;border-color:var(--acc)">🖼 Tải ảnh hủy hàng</button><span class="meta">theo bộ lọc đang chọn, gửi nhóm Zalo</span></div></div>
   <div class="kp">${kpi('Tổng hao hụt',(tot>0?'−':'+')+money(Math.abs(tot)),'hủy + mất do clear (rau, cá)','hl')}${H.src!=='clear'?kpi('Hủy hàng',money(huyT),nf.format(hr.length)+' dòng · '+(huyT?n1.format(late/huyT*100)+'% từ 21h':'')):''}${H.src!=='clear'?kpi('Hủy TB mỗi ngày',nDays?money(huyT/nDays):'–',nDays+' ngày có hủy'):''}${H.src!=='huy'?kpi('Mất do clear (rau, cá)',(clv>0?'−':'+')+money(Math.abs(clv)),nf.format(cr.length)+' dòng · dương = mất'):''}${H.src!=='huy'&&ig('thit')?kpi('Clear thịt',(clkg>0?'−':'+')+nf.format(Math.abs(Math.round(clkg)))+' kg',nf.format(tr.length)+' dòng · tính theo kg'):''}</div>
   <div class="${G.shop?'':'g2'}">${G.shop?'':`<div class="card"><div class="ch"><h2>Shop hao hụt nhiều nhất</h2><span class="meta">bấm vào shop để xem sản phẩm và người hủy</span></div><div class="cb">${rank('hh',items,{neg:true})}</div></div>`}
   <div class="card"><div class="ch"><h2>${clOnly?'Sản phẩm clear nhiều (rau, cá)':'Sản phẩm hủy nhiều'}</h2><span class="meta">${clOnly?'thịt xem ở bảng chi tiết (tính kg)':'kèm clear tồn cùng mã'}</span></div><div class="cb">${rank('hhp',pl,{neg:true})}</div></div></div>
@@ -935,6 +940,7 @@ document.addEventListener('click',async e=>{
   if(ac.dataset.act==='rep'){repOpen(ac.dataset.k,ac.dataset.sk||'');return}
   if(ac.dataset.act==='repAll'){repAll();return}
   if(ac.dataset.act==='repShare'){repShare();return}
+  if(ac.dataset.act==='huyRep'){huyRepOpen();return}
   if(ac.dataset.act==='spRep'){spRepOpen();return}
   if(ac.dataset.act==='spRepShop'){spRepOpen('shop');return}
   if(ac.dataset.act==='spAll'){const L=spCalc().L.slice(0,40);L.forEach(a=>G.sp.pick.add(a.m[0]));if(spCalc().L.length>40)toast('Chọn 40 sản phẩm đầu của bộ lọc');render(true);return}
@@ -1149,5 +1155,32 @@ async function repAll(){if(REPBUSY)return;const SS=shopStats();if(!SS){toast('Ch
   const a=document.createElement('link');a.rel='apple-touch-icon';a.href=mk(180);document.head.appendChild(a);
   const base=location.href.split('#')[0].split('?')[0],m={name:'Báo cáo khu vực Thúy Vy',short_name:'Báo cáo KV',start_url:base,scope:base.replace(/[^/]*$/,''),display:'standalone',background_color:'#0b3b2a',theme_color:'#0b3b2a',icons:[{src:mk(192),sizes:'192x192',type:'image/png',purpose:'any'},{src:mk(512),sizes:'512x512',type:'image/png',purpose:'any'}]};
   const l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));document.head.appendChild(l)};im.src=src.src}catch(e){}})();
+
+/* ===== Ảnh hủy hàng ===== */
+function huyRepDraw(c,W,Hk){
+  const D=window._HH,pad=44,cw=W-2*pad,F='Inter,system-ui,-apple-system,"Segoe UI",sans-serif';
+  const K={bg:'#f3f7f4',card:'#fff',ink:'#12261c',mut:'#5b6f64',line:'#e1e9e4',head:'#0b3b2a',gr:'#0f8f58',ye:'#ffd23f',bad:'#d6361f',badT:'#fde6e1'};
+  const T=(s,x,y,sz,w,col,al)=>{c.font=`${w} ${sz}px ${F}`;c.fillStyle=col;c.textAlign=al||'left';c.textBaseline='alphabetic';c.fillText(s,x,y)};
+  const R=(x,y,w,h,r,f)=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fillStyle=f;c.fill()};
+  const fit=(s,mw,sz,w)=>{c.font=`${w} ${sz}px ${F}`;if(c.measureText(s).width<=mw)return s;while(s.length>1&&c.measureText(s+'…').width>mw)s=s.slice(0,-1);return s+'…'};
+  const pc=(a,b)=>b?n1.format(a/b*100)+'%':'–';
+  R(0,0,W,Hk,0,K.bg);R(0,0,W,150,0,K.head);R(0,150,W,6,0,K.ye);
+  T('BÁO CÁO HỦY HÀNG',pad,66,38,800,'#fff');
+  T((G.shop?sname(G.shop):'Cả khu vực')+' · '+fmtD(D.d0)+(D.d1!==D.d0?' – '+fmtD(D.d1):''),pad,112,23,500,'#cfe8da');
+  let y=186;
+  const ks=[['Tiền hủy',money(D.huyT),D.nr+' dòng'],['Hủy TB/ngày',D.nDays?money(D.huyT/D.nDays):'–',D.nDays+' ngày'],['Hủy từ 21h',pc(D.late,D.huyT),money(D.late)]],kw=(cw-2*16)/3;
+  ks.forEach((k,i)=>{const x=pad+i*(kw+16);R(x,y,kw,120,18,K.card);T(k[0],x+20,y+34,19,600,K.mut);T(k[1],x+20,y+80,36,800,i===0?K.bad:K.ink);T(k[2],x+20,y+106,17,500,K.mut)});
+  y+=120+28;
+  const sec=(t,n)=>{T(t,pad,y+24,26,800,K.head);if(n)T(n,W-pad,y+24,17,500,K.mut,'right');y+=44};
+  const bars=(rows,lab,sub,val,mx)=>{rows.forEach((r,i)=>{R(pad,y,cw,62,14,K.card);const bw=(cw-300)*val(r)/mx;R(pad+54,y+40,Math.max(4,bw),8,4,K.badT);R(pad+54,y+40,Math.max(4,bw),8,4,K.bad);T(String(i+1),pad+26,y+38,22,800,K.mut,'center');T(fit(lab(r),cw-290,22,700),pad+54,y+30,22,700,K.ink);const s=sub(r);if(s)T(fit(s,cw-290,15,500),pad+54+0,y+30,15,500,K.mut,'left');T(money(val(r)),W-pad-18,y+38,24,800,K.bad,'right');y+=70})};
+  if(D.shops.length&&!G.shop){sec('Shop hủy nhiều nhất','tiền hủy');const rows=D.shops.filter(o=>o.huy>0).sort((x,y)=>y.huy-x.huy).slice(0,8);bars(rows,r=>r.n,()=>'',r=>r.huy,Math.max(1,...rows.map(r=>r.huy)));y+=8}
+  if(D.prods.length){sec('Sản phẩm hủy nhiều nhất','tiền hủy');bars(D.prods,r=>r.n,()=>'',r=>r.huy,Math.max(1,...D.prods.map(r=>r.huy)));y+=8}
+  T('Bách hóa XANH · KV Thúy Vy · hủy hàng',W/2,y+24,16,500,K.mut,'center');y+=50;
+  return y;
+}
+function huyRepOpen(){const D=window._HH;if(!D){toast('Chưa có dữ liệu hủy hàng');return}
+  Promise.resolve(document.fonts&&document.fonts.ready).then(()=>{const W=1080,S=2,m=document.createElement('canvas').getContext('2d'),H=huyRepDraw(m,W,8000),cv=document.createElement('canvas');cv.width=W*S;cv.height=Math.ceil(H*S);const c=cv.getContext('2d');c.scale(S,S);huyRepDraw(c,W,H);
+    const url=cv.toDataURL('image/png'),nm='huy-hang-'+(G.shop?slug(sname(G.shop)):'khu-vuc')+'-den-'+fmtS(D.d1).replace('/','-')+'.png',tt='Ảnh báo cáo hủy hàng'+(G.shop?' · '+sname(G.shop):'');window._repUrl=url;window._repName=nm;
+    $('dr').innerHTML=`<div class="dh"><div><h3>${tt}</h3><div class="meta">${G.shop?esc(sname(G.shop)):'Cả khu vực'} · ${fmtD(D.d0)} – ${fmtD(D.d1)}</div></div><button class="btn" data-act="close">Đóng ✕</button></div><div class="db"><img src="${url}" alt="${tt}" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="row" style="margin-top:12px"><a class="btn" href="${url}" download="${nm}" style="background:var(--acc);color:#fff;border-color:var(--acc);text-decoration:none">⬇ Tải ảnh</a><button class="btn" data-act="repShare">Gửi qua Zalo / LINE</button></div><p class="meta">Nếu bấm Tải không được thì giữ lên ảnh để lưu.</p></div>`;$('dr').classList.add('on');$('scrim').classList.add('on')})}
 
 </script></body></html>
