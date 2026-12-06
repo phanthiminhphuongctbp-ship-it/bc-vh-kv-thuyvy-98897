@@ -283,7 +283,7 @@ function putDS(k,res,name){ // dt/bill: tự xếp tháng này / tháng trước
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),4200)};
 /* ===== trạng thái ===== */
 const G={shop:'',tab:'home',dtDay:null,open:new Set(),
-  mat:{loai:'all',de:'all',q:''},hh:{src:'all',grp:[],rng:'all'},msOpen:{},sh:{mode:'out',q:''},sp:{q:'',ng:[],nh:[],km:'all',tt:'',sel:'',pick:new Set(),b0:null,b1:null,pq:''}};
+  mat:{loai:'all',de:'all',q:''},hh:{src:'all',grp:[],rng:'1'},msOpen:{},sh:{mode:'out',q:''},sp:{q:'',ng:[],nh:[],km:'all',tt:'',sel:'',pick:new Set(),b0:null,b1:null,pq:''}};
 const inShop=k=>!G.shop||k===G.shop;
 function shopList(){const s=new Set();if(has('billCur'))DS.billCur.data.rows.forEach(r=>s.add(skey(r[1])));if(has('dtCur'))DS.dtCur.data.shops.forEach(x=>s.add(skey(x)));if(has('huy'))DS.huy.data.shops.forEach(x=>s.add(skey(x)));if(has('xoa'))DS.xoa.data.shops.forEach(x=>s.add(skey(x)));if(has('loss'))DS.loss.data.shops.forEach(x=>s.add(skey(x)));return [...s].sort((a,b)=>sname(a).localeCompare(sname(b),'vi'))}
 /* ===== kỳ so sánh ===== */
