@@ -557,7 +557,7 @@ function vHh(){const v=$('v-hh');if(!has('huy')){v.innerHTML=needs('huy');return
   const pplC=[cN('Người hủy',r=>esc(r.n),r=>r.n),cN('Số shop',r=>r.sh.size,r=>r.sh.size),cN('Số dòng',r=>r.n_,r=>r.n_),cN('Tiền hủy',r=>dN(r.v),r=>r.v,{def:1,cls:()=>'dn'}),cN('% hủy từ 21h',r=>r.v?n1.format(r.late/r.v*100)+'%':'–',r=>r.v?r.late/r.v:0)];
   const dedC=[cN('Sản phẩm',r=>esc(r.n),r=>r.n),cN('Nhóm',r=>GN[r.g],r=>r.g),cN('Số shop',r=>r.sh.size,r=>r.sh.size),cN('SL clear',r=>qN(r.q)+' '+esc(r.u),r=>r.q),cN('Giá trị mất',r=>dN(r.v),r=>r.v,{def:1,cls:()=>'dn'})];
   window._HH={tot,huyT,late,nDays,nr:hr.length,clv,clkg,src:H.src,d0,d1,
-    shops:SL.filter(o=>o.huy>0||o.cl).map(o=>({n:sname(o.k),huy:o.huy,cl:o.cl,late:o.late,top:[...o.p.entries()].sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0])})),
+    shops:(()=>{const m=new Map(SL.map(o=>[o.k,o]));try{for(const x of (shopStats()||{list:[]}).list)if(inShop(x.k)&&!m.has(x.k))m.set(x.k,{k:x.k,huy:0,cl:0,late:0,p:new Map()});for(const k of K.shops.map(skey))if(k&&inShop(k)&&!m.has(k))m.set(k,{k,huy:0,cl:0,late:0,p:new Map()})}catch(e){}return [...m.values()].sort((a,b)=>b.huy-a.huy)})().map(o=>({n:sname(o.k),huy:o.huy,cl:o.cl,late:o.late,top:[...o.p.entries()].sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0])})),
     prods:PRv.filter(o=>o.huy>0).sort((x,y)=>y.huy-x.huy).map(o=>({n:o.n,u:o.u,huy:o.huy,sl:o.sl,sh:o.sh.size})),
     ppl:[...ppm.values()].sort((x,y)=>y.v-x.v).slice(0,8).map(o=>({n:o.n,v:o.v,late:o.late,sh:o.sh.size})),
     days:[...dy.values()].sort((x,y)=>x.d-y.d).slice(-14).map(o=>({d:o.d,v:o.lo+o.hi,hi:o.hi}))};
@@ -1172,8 +1172,8 @@ function huyRepDraw(c,W,Hk){
   ks.forEach((k,i)=>{const x=pad+i*(kw+16);R(x,y,kw,120,18,K.card);T(k[0],x+20,y+34,19,600,K.mut);T(k[1],x+20,y+80,36,800,i===0?K.bad:K.ink);T(k[2],x+20,y+106,17,500,K.mut)});
   y+=120+28;
   const sec=(t,n)=>{T(t,pad,y+24,26,800,K.head);if(n)T(n,W-pad,y+24,17,500,K.mut,'right');y+=44};
-  const bars=(rows,lab,sub,val,mx)=>{rows.forEach((r,i)=>{R(pad,y,cw,62,14,K.card);const bw=(cw-300)*val(r)/mx;R(pad+54,y+40,Math.max(4,bw),8,4,K.badT);R(pad+54,y+40,Math.max(4,bw),8,4,K.bad);T(String(i+1),pad+26,y+38,22,800,K.mut,'center');T(fit(lab(r),cw-290,22,700),pad+54,y+30,22,700,K.ink);const s=sub(r);if(s)T(fit(s,cw-290,15,500),pad+54+0,y+30,15,500,K.mut,'left');T(money(val(r)),W-pad-18,y+38,24,800,K.bad,'right');y+=70})};
-  if(D.shops.length&&!G.shop){sec('Tất cả shop hủy','tiền hủy');const rows=D.shops.filter(o=>o.huy>0).sort((x,y)=>y.huy-x.huy);bars(rows,r=>r.n,()=>'',r=>r.huy,Math.max(1,...rows.map(r=>r.huy)));y+=8}
+  const bars=(rows,lab,sub,val,mx)=>{rows.forEach((r,i)=>{R(pad,y,cw,62,14,K.card);const bw=(cw-300)*val(r)/mx;if(val(r)>0)R(pad+54,y+40,Math.max(4,bw),8,4,K.bad);T(String(i+1),pad+26,y+38,22,800,K.mut,'center');T(fit(lab(r),cw-290,22,700),pad+54,y+30,22,700,K.ink);const s=sub(r);if(s)T(fit(s,cw-290,15,500),pad+54+0,y+30,15,500,K.mut,'left');T(val(r)>0?money(val(r)):'không hủy',W-pad-18,y+38,val(r)>0?24:20,val(r)>0?800:600,val(r)>0?K.bad:K.mut,'right');y+=70})};
+  if(D.shops.length&&!G.shop){sec('Tất cả shop','tiền hủy');const rows=D.shops.slice().sort((x,y)=>y.huy-x.huy);bars(rows,r=>r.n,()=>'',r=>r.huy,Math.max(1,...rows.map(r=>r.huy)));y+=8}
   T('Bách hóa XANH · KV Thúy Vy · hủy hàng',W/2,y+24,16,500,K.mut,'center');y+=50;
   return y;
 }
