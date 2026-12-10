@@ -79,7 +79,7 @@ const sname=s=>String(s).replace(/^.*?\s-\s/,'');
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>e.hidden=true,2600)}
 /* lịch cân tồn mặc định theo thứ (T2 rau củ nấm trứng, T3 thịt, T4 thủy hải sản, T5 trái cây, còn lại OFF) */
 const SCH={1:{lb:'Rau củ, nấm, trứng',re:[/\brau\b/,/\bcu\b/,/\bnam\b/,/\btrung\b/]},2:{lb:'Thịt',re:[/\bthit\b/]},3:{lb:'Thủy hải sản',re:[/thuy hai san/,/hai san/,/\bca (nuoc|bien)\b/,/\bthuy san\b/]},4:{lb:'Trái cây',re:[/trai cay/]},5:null,6:null,0:null};
-const S={ton:null,kk:null,day:'last',sh:'',fNh:new Set(),fNg:new Set(),auto:true,minTon:1,onlyKD:true,open:new Set(),q:'',wd:null};
+const S={ton:null,kk:null,day:'last',sh:'',fNh:new Set(),fNg:new Set(),auto:true,minTon:0,onlyKD:false,open:new Set(),q:'',wd:null};
 let SAVED={};try{SAVED=JSON.parse(localStorage.getItem('kk-sched')||'{}')}catch(e){}
 /* ---- lưu dữ liệu đã tải (IndexedDB) ---- */
 const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('kk-ngay',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
@@ -135,8 +135,9 @@ function calc(){
   const done=new Map();for(const r of K.rows){if(d!=='all'&&r[2]!==d)continue;const k=r[0]+'|'+r[1];if(!done.has(k))done.set(k,{staff:r[3],sec:r[4],day:r[2]})}
   const nhOK=S.fNh.size?(i=>S.fNh.has(T.nhom[i])):()=>true,ngOK=S.fNg.size?(i=>S.fNg.has(T.nganh[i])):()=>true;
   const by=new Map();
+  for(const shn of T.shops){if(S.sh&&shn!==S.sh)continue;by.set(shn,{n:shn,need:0,done:0,miss:[]})}
   for(const r of T.rows){
-    if(r[6]<S.minTon)continue;if(S.onlyKD&&/ngưng|clear tồn|không kinh doanh/i.test(r[7]))continue;
+    if(!(r[6]>0)||r[6]<S.minTon)continue;if(S.onlyKD&&/ngưng|clear tồn|không kinh doanh/i.test(r[7]))continue;
     if(!ngOK(r[3])||!nhOK(r[4]))continue;const shn=T.shops[r[0]];if(S.sh&&shn!==S.sh)continue;
     let o=by.get(shn);if(!o){o={n:shn,need:0,done:0,miss:[]};by.set(shn,o)}
     o.need++;if(done.has(shn+'|'+r[1]))o.done++;else o.miss.push(r)}
@@ -147,7 +148,7 @@ function calc(){
 const hm=s=>s==null?'':String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0');
 function pickHTML(kind,title){
   const T=S.ton,isNg=kind==='ng',src=isNg?T.nganh:T.nhom,sel=isNg?S.fNg:S.fNh,cnt=new Array(src.length).fill(0);
-  for(const r of T.rows)if(r[6]>=S.minTon)cnt[isNg?r[3]:r[4]]++;
+  for(const r of T.rows)if(r[6]>0&&r[6]>=S.minTon)cnt[isNg?r[3]:r[4]]++;
   const ngSel=S.fNg.size;let idx=src.map((n,i)=>i);
   if(!isNg&&ngSel){const ok=new Set();for(const r of T.rows)if(S.fNg.has(T.nganh[r[3]]))ok.add(r[4]);sel.forEach(n=>{const i=T.nhom.indexOf(n);if(i>=0)ok.add(i)});idx=idx.filter(i=>ok.has(i))}
   idx.sort((a,b)=>cnt[b]-cnt[a]);
@@ -165,7 +166,7 @@ function render(){
   const wdd=d!=='all'?wdOf(d):null;
   h+=`<p class="note">${S.auto&&d!=='all'?(S.fNh.size?`Đang lọc theo lịch <b>${WD[S.wd]}</b>: ${SCH[S.wd]?esc(SCH[S.wd].lb):'nhóm tùy chỉnh'}.`:`<b>${WD[S.wd]}</b> không có lịch cân tồn, đang hiện tất cả nhóm.`):'Đang lọc tay (không theo lịch).'} Bấm một thứ để đổi lịch.</p>`;
   h+=`<div class="row" style="margin-top:8px"><button class="chip${S.auto?' on':''}" data-a="auto">Tự lọc theo lịch</button><button class="chip" data-a="savesch">Lưu bộ lọc cho ${S.wd!=null?WS[S.wd]:'thứ này'}</button></div>`;
-  h+=`</div><div class="card"><h2>3. Bộ lọc</h2>${pickHTML('ng','Ngành hàng')}${pickHTML('nh','Nhóm hàng')}<div class="g2" style="margin-top:10px"><div><label class="l">Tồn tối thiểu</label><input type="number" id="minTon" min="0" step="1" value="${S.minTon}" inputmode="decimal"></div><div><label class="l">Trạng thái SKU</label><select id="kd"><option value="1"${S.onlyKD?' selected':''}>Chỉ đang kinh doanh</option><option value="0"${S.onlyKD?'':' selected'}>Cả ngưng KD, clear tồn</option></select></div></div></div>`;
+  h+=`</div><div class="card"><h2>3. Bộ lọc</h2>${pickHTML('ng','Ngành hàng')}${pickHTML('nh','Nhóm hàng')}<div class="g2" style="margin-top:10px"><div><label class="l">Tồn tối thiểu</label><input type="number" id="minTon" min="0" step="any" value="${S.minTon}" inputmode="decimal"></div><div><label class="l">Trạng thái SKU</label><select id="kd"><option value="0"${S.onlyKD?'':' selected'}>Tất cả (kể cả clear tồn, ngưng KD)</option><option value="1"${S.onlyKD?' selected':''}>Chỉ đang kinh doanh</option></select></div></div></div>`;
   const R=calc(),pc=R.need?Math.round(R.done/R.need*100):0,miss=R.need-R.done;
   h+=`<div class="kp" style="margin-top:12px"><div class="k"><small>SKU cần kiểm</small><b>${R.need.toLocaleString('vi-VN')}</b></div><div class="k"><small>Đã kiểm</small><b class="gd">${R.done.toLocaleString('vi-VN')}</b></div><div class="k"><small>Chưa kiểm</small><b class="${miss?'bad':'gd'}">${miss.toLocaleString('vi-VN')}</b></div><div class="k"><small>Hoàn thành</small><b>${pc}%</b></div></div><div class="pb"><i style="width:${pc}%"></i></div>`;
   h+=`<div class="row" style="margin-top:12px;justify-content:space-between"><b>Theo siêu thị${d!=='all'?' · '+WD[wdd]+' '+fd(d):''}</b><div class="row"><button class="btn s" data-a="xl">Tải Excel</button></div></div>`;
@@ -174,8 +175,8 @@ function render(){
   if(!R.L.length)h+=`<div class="card empty">Không có SKU nào khớp bộ lọc.</div>`;
   for(const o of R.L){
     const ms=q?o.miss.filter(r=>norm(r[2]).includes(q)||r[1].includes(q)):o.miss;if(q&&!ms.length)continue;
-    const p=o.need?Math.round(o.done/o.need*100):0,open=S.open.has(o.n)||!!q,tag=o.miss.length===0?'<span class="tag g">Đủ</span>':o.done===0?'<span class="tag b">Chưa kiểm gì</span>':'<span class="tag w">Thiếu</span>';
-    h+=`<div class="sh"><button data-sh="${esc(o.n)}"><div class="t"><b>${esc(sname(o.n))}</b><span class="${o.miss.length?'bad':'gd'}">${o.miss.length?'chưa '+o.miss.length:'đủ'}</span></div><div class="m">${tag} Đã kiểm ${o.done}/${o.need} SKU · ${p}%</div><div class="pb"><i style="width:${p}%"></i></div></button>`;
+    const p=o.need?Math.round(o.done/o.need*100):0,open=S.open.has(o.n)||!!q,tag=o.need===0?'<span class="tag w">Không có SKU tồn</span>':o.miss.length===0?'<span class="tag g">Đủ</span>':o.done===0?'<span class="tag b">Chưa kiểm gì</span>':'<span class="tag w">Thiếu</span>';
+    h+=`<div class="sh"><button data-sh="${esc(o.n)}"><div class="t"><b>${esc(sname(o.n))}</b><span class="${o.miss.length?'bad':'gd'}">${o.need===0?'–':o.miss.length?'chưa '+o.miss.length:'đủ'}</span></div><div class="m">${tag} ${o.need===0?'Không có SKU thuộc nhóm đang lọc':'Đã kiểm '+o.done+'/'+o.need+' SKU · '+p+'%'}</div><div class="pb"><i style="width:${p}%"></i></div></button>`;
     if(open&&ms.length){const lim=S['lim_'+o.n]||40;h+=`<div class="sd">${ms.slice(0,lim).map(r=>`<div class="it"><div>${esc(r[2])}<small>${esc(T.nhom[r[4]])} · ${esc(r[1])}</small></div><div class="q">${nf.format(r[6])}<small>${esc(r[5])}</small></div></div>`).join('')}${ms.length>lim?`<button class="btn s" data-more="${esc(o.n)}" style="margin-top:8px">Xem thêm (${ms.length-lim})</button>`:''}<div class="row" style="margin-top:8px"><button class="btn s" data-copy="${esc(o.n)}">Sao chép danh sách gửi Zalo</button></div></div>`}
     h+=`</div>`}
   $('app').innerHTML=h;
@@ -187,7 +188,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='shop'){S.sh=t.value;S.open.clear();render();return}
   if(t.id==='kd'){S.onlyKD=t.value==='1';render();return}
   if(t.id==='minTon'){S.minTon=Math.max(0,+t.value||0);render();return}
-  if(t.dataset.o){const set=t.dataset.o==='ng'?S.fNg:S.fNh;t.checked?set.add(t.value):set.delete(t.value);S.auto=false;S['open_'+t.dataset.o]=true;render()}
+  if(t.dataset.o){if(t.dataset.o==='ng')S.fNh.clear();const set=t.dataset.o==='ng'?S.fNg:S.fNh;t.checked?set.add(t.value):set.delete(t.value);S.auto=false;S['open_'+t.dataset.o]=true;render()}
 });
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='q'){S.q=t.value;const p=t.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(p,p);return}
@@ -206,7 +207,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.a;
   if(a==='auto'){S.auto=!S.auto;if(S.auto)applyAuto();render()}
   else if(a==='savesch'){const w=S.wd!=null?S.wd:(curDay()!=='all'&&curDay()!=null?wdOf(curDay()):null);if(w==null)return;SAVED[w]=[...S.fNh];try{localStorage.setItem('kk-sched',JSON.stringify(SAVED))}catch(x){}S.wd=w;toast('Đã lưu lịch '+WD[w]+' ('+S.fNh.size+' nhóm)');render()}
-  else if(a==='all'||a==='none'){const k=b.dataset.k,set=k==='ng'?S.fNg:S.fNh,src=k==='ng'?S.ton.nganh:S.ton.nhom;const vis=[...document.querySelectorAll('#o-'+k+' .opt')].filter(l=>l.style.display!=='none').map(l=>l.querySelector('input').value);
+  else if(a==='all'||a==='none'){const k=b.dataset.k,set=k==='ng'?S.fNg:S.fNh,src=k==='ng'?S.ton.nganh:S.ton.nhom;if(k==='ng')S.fNh.clear();const vis=[...document.querySelectorAll('#o-'+k+' .opt')].filter(l=>l.style.display!=='none').map(l=>l.querySelector('input').value);
     if(a==='all')vis.forEach(v=>set.add(v));else vis.forEach(v=>set.delete(v));S.auto=false;S['open_'+k]=true;render()}
   else if(a==='shared'){toast('Đang lấy dữ liệu chung…');Promise.all([syncShared('ton',true),syncShared('kk',true)]).then(r=>{if(r[0]||r[1]){S.day='last';S.open.clear();applyAuto();render();toast('Đã dùng dữ liệu chung')}else toast('Chưa có dữ liệu chung trên GitHub')})}
   else if(a==='xl'){const R=calc();if(!R||!window.XLSX)return;const rows=[['Siêu thị','Mã Model','Sản phẩm','Ngành hàng','Nhóm hàng','Tồn kho','Đơn vị']];
