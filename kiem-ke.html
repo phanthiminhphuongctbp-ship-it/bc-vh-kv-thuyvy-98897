@@ -60,11 +60,13 @@ details.pk>summary span{color:var(--mut);font-weight:500;font-size:13px;text-ali
 .tag.b{background:var(--badT);color:var(--bad)}.tag.g{background:var(--grT);color:var(--gr)}.tag.w{background:var(--wnT);color:var(--wn)}
 .note{font-size:13px;color:var(--mut);margin:6px 0 0}
 .empty{text-align:center;color:var(--mut);padding:26px 10px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}.ov .bx{max-width:560px;margin:0 auto;background:var(--card);border-radius:16px;padding:14px}.ov img{width:100%;border-radius:10px;border:1px solid var(--line);display:block;margin-top:10px}.sh .t i{font-style:normal;color:var(--mut);margin-left:6px;font-size:12px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--head);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <header><div class="hi"><h1>Kiểm kê trong ngày</h1><p>Bách hóa XANH · KV Thúy Vy · SKU chưa được kiểm kê</p><p style="margin-top:8px"><a href="index.html" style="color:#ffd23f;font-weight:700;text-decoration:none">← Về báo cáo khu vực</a></p></div></header>
 <div class="w" id="app"></div>
+<div id="ov" class="ov" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -169,15 +171,15 @@ function render(){
   h+=`</div><div class="card"><h2>3. Bộ lọc</h2>${pickHTML('ng','Ngành hàng')}${pickHTML('nh','Nhóm hàng')}<div class="g2" style="margin-top:10px"><div><label class="l">Tồn tối thiểu</label><input type="number" id="minTon" min="0" step="any" value="${S.minTon}" inputmode="decimal"></div><div><label class="l">Trạng thái SKU</label><select id="kd"><option value="0"${S.onlyKD?'':' selected'}>Tất cả (kể cả clear tồn, ngưng KD)</option><option value="1"${S.onlyKD?' selected':''}>Chỉ đang kinh doanh</option></select></div></div></div>`;
   const R=calc(),pc=R.need?Math.round(R.done/R.need*100):0,miss=R.need-R.done;
   h+=`<div class="kp" style="margin-top:12px"><div class="k"><small>SKU cần kiểm</small><b>${R.need.toLocaleString('vi-VN')}</b></div><div class="k"><small>Đã kiểm</small><b class="gd">${R.done.toLocaleString('vi-VN')}</b></div><div class="k"><small>Chưa kiểm</small><b class="${miss?'bad':'gd'}">${miss.toLocaleString('vi-VN')}</b></div><div class="k"><small>Hoàn thành</small><b>${pc}%</b></div></div><div class="pb"><i style="width:${pc}%"></i></div>`;
-  h+=`<div class="row" style="margin-top:12px;justify-content:space-between"><b>Theo siêu thị${d!=='all'?' · '+WD[wdd]+' '+fd(d):''}</b><div class="row"><button class="btn s" data-a="xl">Tải Excel</button></div></div>`;
+  h+=`<div class="row" style="margin-top:12px;justify-content:space-between"><b>Theo siêu thị${d!=='all'?' · '+WD[wdd]+' '+fd(d):''}</b><div class="row"><button class="btn s p" data-a="rep">🖼 Lưu ảnh</button><button class="btn s" data-a="xl">Tải Excel</button></div></div>`;
   const q=norm(S.q);
   h+=`<input type="search" id="q" placeholder="Tìm sản phẩm chưa kiểm…" value="${esc(S.q)}" style="margin-top:8px">`;
   if(!R.L.length)h+=`<div class="card empty">Không có SKU nào khớp bộ lọc.</div>`;
   for(const o of R.L){
     const ms=q?o.miss.filter(r=>norm(r[2]).includes(q)||r[1].includes(q)):o.miss;if(q&&!ms.length)continue;
     const p=o.need?Math.round(o.done/o.need*100):0,open=S.open.has(o.n)||!!q,tag=o.need===0?'<span class="tag w">Không có SKU tồn</span>':o.miss.length===0?'<span class="tag g">Đủ</span>':o.done===0?'<span class="tag b">Chưa kiểm gì</span>':'<span class="tag w">Thiếu</span>';
-    h+=`<div class="sh"><button data-sh="${esc(o.n)}"><div class="t"><b>${esc(sname(o.n))}</b><span class="${o.miss.length?'bad':'gd'}">${o.need===0?'–':o.miss.length?'chưa '+o.miss.length:'đủ'}</span></div><div class="m">${tag} ${o.need===0?'Không có SKU thuộc nhóm đang lọc':'Đã kiểm '+o.done+'/'+o.need+' SKU · '+p+'%'}</div><div class="pb"><i style="width:${p}%"></i></div></button>`;
-    if(open&&ms.length){const lim=S['lim_'+o.n]||40;h+=`<div class="sd">${ms.slice(0,lim).map(r=>`<div class="it"><div>${esc(r[2])}<small>${esc(T.nhom[r[4]])} · ${esc(r[1])}</small></div><div class="q">${nf.format(r[6])}<small>${esc(r[5])}</small></div></div>`).join('')}${ms.length>lim?`<button class="btn s" data-more="${esc(o.n)}" style="margin-top:8px">Xem thêm (${ms.length-lim})</button>`:''}<div class="row" style="margin-top:8px"><button class="btn s" data-copy="${esc(o.n)}">Sao chép danh sách gửi Zalo</button></div></div>`}
+    h+=`<div class="sh"><button data-sh="${esc(o.n)}"><div class="t"><b>${esc(sname(o.n))}${o.miss.length?'<i>'+(open?'▾':'▸')+' bấm xem SP chưa kiểm</i>':''}</b><span class="${o.miss.length?'bad':'gd'}">${o.need===0?'–':o.miss.length?'chưa '+o.miss.length:'đủ'}</span></div><div class="m">${tag} ${o.need===0?'Không có SKU thuộc nhóm đang lọc':'Đã kiểm '+o.done+'/'+o.need+' SKU · '+p+'%'}</div><div class="pb"><i style="width:${p}%"></i></div></button>`;
+    if(open&&ms.length){const lim=S['lim_'+o.n]||40;h+=`<div class="sd">${ms.slice(0,lim).map(r=>`<div class="it"><div>${esc(r[2])}<small>${esc(T.nhom[r[4]])} · ${esc(r[1])}</small></div><div class="q">${nf.format(r[6])}<small>${esc(r[5])}</small></div></div>`).join('')}${ms.length>lim?`<button class="btn s" data-more="${esc(o.n)}" style="margin-top:8px">Xem thêm (${ms.length-lim})</button>`:''}<div class="row" style="margin-top:8px"><button class="btn s p" data-rep="${esc(o.n)}">🖼 Lưu ảnh shop này</button><button class="btn s" data-copy="${esc(o.n)}">Sao chép gửi Zalo</button></div></div>`}
     h+=`</div>`}
   $('app').innerHTML=h;
 }
@@ -197,14 +199,17 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.pk)S['open_'+t.dataset.pk]=t.open},true);
 function copyTxt(t){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);return Promise.reject()}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-wd],[data-a],[data-sh],[data-more],[data-copy]');if(!b)return;
+  const b=e.target.closest('[data-wd],[data-a],[data-sh],[data-more],[data-copy],[data-rep]');if(!b)return;
   if(b.dataset.wd!=null){S.wd=+b.dataset.wd;S.auto=true;S.fNg.clear();S.fNh.clear();const s=schedNhom(S.wd);if(s)s.forEach(x=>S.fNh.add(x));else toast(WD[S.wd]+' không có lịch cân tồn, hiện tất cả nhóm');render();return}
   if(b.dataset.sh){const k=b.dataset.sh;S.open.has(k)?S.open.delete(k):S.open.add(k);render();return}
   if(b.dataset.more){S['lim_'+b.dataset.more]=(S['lim_'+b.dataset.more]||40)+60;render();return}
   if(b.dataset.copy){const R=calc(),o=R.L.find(x=>x.n===b.dataset.copy);if(!o)return;
     const txt=sname(o.n)+' · chưa kiểm kê '+o.miss.length+' SKU'+(R.d!=='all'?' ngày '+fd(R.d):'')+':\n'+o.miss.map(r=>'- '+r[2]+' (tồn '+nf.format(r[6])+' '+r[5]+')').join('\n');
     copyTxt(txt).then(()=>toast('Đã sao chép, dán vào Zalo')).catch(()=>{window.prompt&&0;toast('Máy không cho sao chép tự động')});return}
+  if(b.dataset.rep){repOpen(b.dataset.rep);return}
   const a=b.dataset.a;
+  if(a==='rep'){repOpen(null);return}
+  if(a==='close'){$('ov').hidden=true;$('ov').innerHTML='';return}
   if(a==='auto'){S.auto=!S.auto;if(S.auto)applyAuto();render()}
   else if(a==='savesch'){const w=S.wd!=null?S.wd:(curDay()!=='all'&&curDay()!=null?wdOf(curDay()):null);if(w==null)return;SAVED[w]=[...S.fNh];try{localStorage.setItem('kk-sched',JSON.stringify(SAVED))}catch(x){}S.wd=w;toast('Đã lưu lịch '+WD[w]+' ('+S.fNh.size+' nhóm)');render()}
   else if(a==='all'||a==='none'){const k=b.dataset.k,set=k==='ng'?S.fNg:S.fNh,src=k==='ng'?S.ton.nganh:S.ton.nhom;if(k==='ng')S.fNh.clear();const vis=[...document.querySelectorAll('#o-'+k+' .opt')].filter(l=>l.style.display!=='none').map(l=>l.querySelector('input').value);
@@ -215,6 +220,48 @@ document.addEventListener('click',e=>{
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Chưa kiểm kê');
     try{XLSX.writeFile(wb,'SKU_chua_kiem_ke'+(R.d!=='all'?'_'+fd(R.d).replace('/','-'):'')+'.xlsx')}catch(x){toast('Trình duyệt chặn tải file')}}
 });
+
+/* ---- ảnh báo cáo ---- */
+function repLabel(){const d=curDay(),f=S.fNh.size?[...S.fNh]:S.fNg.size?[...S.fNg]:[];
+  const w=d==='all'?'Cả kỳ trong file':WD[wdOf(d)]+' '+fdy(d);
+  return w+' · '+(f.length?(f.length<=3?f.join(', '):f.length+' nhóm hàng'):'Tất cả nhóm hàng')}
+function repDraw(c,W,shopName){
+  const R=calc(),pad=40,cw=W-2*pad,F='Inter,system-ui,-apple-system,"Segoe UI",sans-serif',T=S.ton;
+  const K={bg:'#f3f7f4',card:'#fff',ink:'#12261c',mut:'#5b6f64',line:'#e1e9e4',head:'#0b3b2a',gr:'#0f8f58',ye:'#ffd23f',bad:'#d6361f'};
+  const tx=(t,x,y,sz,w,col,al)=>{c.font=`${w} ${sz}px ${F}`;c.fillStyle=col;c.textAlign=al||'left';c.textBaseline='alphabetic';c.fillText(t,x,y)};
+  const rr=(x,y,w,h,r,f)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fillStyle=f;c.fill()};
+  const fit=(t,mw,sz,w)=>{c.font=`${w} ${sz}px ${F}`;if(c.measureText(t).width<=mw)return t;while(t.length>1&&c.measureText(t+'…').width>mw)t=t.slice(0,-1);return t+'…'};
+  let L=R.L,title='SKU CHƯA KIỂM KÊ';
+  if(shopName){L=R.L.filter(o=>o.n===shopName);title=sname(shopName).toUpperCase()}
+  const need=L.reduce((t,o)=>t+o.need,0),done=L.reduce((t,o)=>t+o.done,0),miss=need-done;
+  rr(0,0,W,20000,0,K.bg);rr(0,0,W,150,0,K.head);rr(0,150,W,6,0,K.ye);
+  tx(fit(title,cw,36,800),pad,64,36,800,'#fff');tx(fit(repLabel(),cw,21,500),pad,110,21,500,'#cfe8da');
+  let y=186;const kw=(cw-32)/3;
+  [['Cần kiểm',need.toLocaleString('vi-VN'),K.ink],['Đã kiểm',done.toLocaleString('vi-VN'),K.gr],['Chưa kiểm',miss.toLocaleString('vi-VN'),miss?K.bad:K.gr]].forEach((k,i)=>{const x=pad+i*(kw+16);rr(x,y,kw,110,16,K.card);tx(k[0],x+18,y+34,18,600,K.mut);tx(k[1],x+18,y+84,40,800,k[2])});
+  y+=110+26;
+  if(!shopName){
+    tx('Theo siêu thị',pad,y+22,24,800,K.head);y+=40;
+    for(const o of L){rr(pad,y,cw,72,14,K.card);tx(fit(sname(o.n),cw-250,22,700),pad+20,y+30,22,700,K.ink);
+      const p=o.need?o.done/o.need:0;
+      tx(o.need===0?'–':o.miss.length?'chưa '+o.miss.length:'đủ',W-pad-20,y+32,24,800,o.need===0?K.mut:o.miss.length?K.bad:K.gr,'right');
+      tx(o.need===0?'không có SKU thuộc nhóm lọc':'đã kiểm '+o.done+'/'+o.need+' SKU · '+Math.round(p*100)+'%',pad+20,y+56,15,500,K.mut);
+      if(o.need){rr(pad+cw-250,y+50,230,8,4,K.line);rr(pad+cw-250,y+50,Math.max(0,230*p),8,4,K.gr)}
+      y+=80}
+  }else{
+    const o=L[0];tx('Sản phẩm chưa kiểm ('+(o?o.miss.length:0)+')',pad,y+22,24,800,K.head);y+=40;
+    if(!o||!o.miss.length){rr(pad,y,cw,80,14,K.card);tx('Đã kiểm đủ',pad+20,y+48,24,800,K.gr);y+=90}
+    else for(const r of o.miss){rr(pad,y,cw,68,14,K.card);tx(fit(r[2],cw-190,21,700),pad+20,y+28,21,700,K.ink);tx(fit(T.nhom[r[4]]+' · '+r[1],cw-190,14,500),pad+20,y+52,14,500,K.mut);
+      tx(nf.format(r[6]),W-pad-20,y+32,24,800,K.bad,'right');tx(r[5],W-pad-20,y+54,14,500,K.mut,'right');y+=76}
+  }
+  tx('Bách hóa XANH · KV Thúy Vy · kiểm kê trong ngày',W/2,y+24,15,500,K.mut,'center');return y+50
+}
+function repOpen(shop){
+  if(!S.ton||!S.kk)return;const W=1080,m=document.createElement('canvas').getContext('2d'),H=repDraw(m,W,shop),sc=H>7000?1.5:2,cv=document.createElement('canvas');
+  cv.width=W*sc;cv.height=Math.ceil(H*sc);const c=cv.getContext('2d');c.scale(sc,sc);repDraw(c,W,shop);
+  const url=cv.toDataURL('image/png'),d=curDay(),nm='chua-kiem-ke'+(shop?'-'+norm(sname(shop)).replace(/[^a-z0-9]+/g,'-'):'')+(d!=='all'?'-'+fd(d).replace('/','-'):'')+'.png';
+  $('ov').innerHTML=`<div class="bx"><div class="row" style="justify-content:space-between"><b>${shop?esc(sname(shop)):'Cả khu vực'}</b><button class="btn s" data-a="close">Đóng ✕</button></div><div class="row" style="margin-top:8px"><a class="btn s p" href="${url}" download="${nm}" style="text-decoration:none;display:inline-flex;align-items:center">⬇ Tải ảnh</a></div><p class="note">Điện thoại: nếu bấm Tải không được thì giữ ngón tay lên ảnh rồi chọn Lưu hình.</p><img src="${url}" alt="Ảnh SKU chưa kiểm kê"></div>`;
+  $('ov').hidden=false;$('ov').scrollTop=0}
+
 const SHARED={ton:'data/tonkho.xlsx',kk:'data/kiemke.xlsx'};
 async function syncShared(kind,force){
   try{
